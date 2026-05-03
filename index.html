@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PackageHub — Universal Windows Package Manager</title>
+<meta name="description" content="Search, discover and batch-install Windows software from Winget in one unified interface.">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+<div style="background: linear-gradient(135deg, #f97316, #fb923c); color: white; text-align: center; padding: 6px; font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;">✨ Beta Version</div>
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="#"><div class="logo-box">📦</div>PackageHub</a>
+    <div class="search-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="searchInput" type="text" placeholder="Search packages...">
+    </div>
+    <div class="nav-right">
+      <a href="https://mustafakose.netlify.app" target="_blank" rel="noopener noreferrer" style="color: var(--text); text-decoration: none; font-size: 0.85rem; font-weight: 600; margin-right: 16px; border: 1px solid var(--border); padding: 5px 12px; border-radius: var(--radius-sm); background: var(--surface2); transition: border-color 0.15s;" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">About Me</a>
+      <span class="pm-label">Default:</span>
+      <select id="defaultPM">
+        <option value="winget">Winget</option>
+      </select>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>Every package. <span>One command.</span></h1>
+  <p>Search Winget packages. Add apps to your queue and generate a single batch install script.</p>
+  <div class="hero-meta">
+    <div class="hero-stat"><b id="statTotal">0</b> packages</div>
+    <div class="hero-stat"><b>1</b> source</div>
+  </div>
+</section>
+
+<div class="toolbar">
+  <button class="chip active" data-source="all">All</button>
+  <button class="chip" data-source="winget">Winget</button>
+  <div class="toolbar-sep"></div>
+  <button class="chip active" data-cat="all">All</button>
+  <button class="chip" data-cat="Development">Dev</button>
+  <button class="chip" data-cat="Browsers">Browsers</button>
+  <button class="chip" data-cat="Media">Media</button>
+  <button class="chip" data-cat="Gaming">Gaming</button>
+  <button class="chip" data-cat="Utilities">Utilities</button>
+  <button class="chip" data-cat="Security">Security</button>
+  <button class="chip" data-cat="Graphics">Graphics</button>
+  <button class="chip" data-cat="Productivity">Productivity</button>
+  <button class="chip" data-cat="Communication">Comms</button>
+  <span class="results-count" id="resultsCount"></span>
+</div>
+
+<div class="grid-wrap">
+  <div class="grid" id="grid">
+    <div class="empty"><div class="empty-icon">⏳</div><p>Loading...</p></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<!-- QUEUE BAR -->
+<div class="queue-bar" id="queueBar">
+  <div class="queue-info">
+    <span class="queue-count" id="queueCount">0 packages</span>
+    <span class="queue-names" id="queueNames"></span>
+  </div>
+  <div class="queue-actions">
+    <button class="queue-clear" onclick="clearQueue()">Clear</button>
+    <button class="queue-gen" onclick="openBatchModal()">Generate Script</button>
+  </div>
+</div>
+
+<script src="js/script-gen.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
