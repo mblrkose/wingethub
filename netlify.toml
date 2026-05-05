@@ -1,0 +1,21 @@
+[build]
+  publish = "."
+
+# Map the cached Chocolatey data to a static path
+[[redirects]]
+  from = "/api/chocolatey/all"
+  to = "/data/chocolatey-cache.json"
+  status = 200
+
+# Proxy dynamic Chocolatey search requests directly to their API
+[[redirects]]
+  from = "/choco-api/*"
+  to = "https://community.chocolatey.org/api/v2/:splat"
+  status = 200
+  force = true
+
+# Fallback for SPA routing if needed (optional but recommended)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -1,5 +1,7 @@
-// Advanced App Logic with 12,750+ Winstall Database
+// Advanced App Logic with 12,750+ Winstall Database + 11,000+ Chocolatey
+const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:3000' : '';
 window.ALL_PACKAGES = [];
+window.CHOCOLATEY_PACKAGES = [];
 window.DISPLAY_PACKAGES = [];
 window.QUEUE = [];
 window.STATE = { query:'', category:'all', source:'all', defaultPM:'winget', selectedPkg:null, modalPM:null };
@@ -8,6 +10,7 @@ window.CURRENT_PAGE = 1;
 
 let CHOCO_SEARCH_RESULTS = [];
 let CHOCO_IS_SEARCHING = false;
+let CHOCO_LOADED = false;
 
 // Popular IDs to float to the top
 const POPULAR = ['Google.Chrome','Mozilla.Firefox','Brave.Brave','Microsoft.Edge','Microsoft.VisualStudioCode','Git.Git','OpenJS.NodeJS','Python.Python.3.12','VideoLAN.VLC','Spotify.Spotify','Discord.Discord','Valve.Steam','7zip.7zip','RARLab.WinRAR','Notepad++.Notepad++','voidtools.Everything','Docker.DockerDesktop','OBSProject.OBSStudio','Microsoft.PowerToys','SlackTechnologies.Slack','Zoom.Zoom'];
@@ -17,13 +20,39 @@ function getRank(id) {
   return idx !== -1 ? idx : 9999;
 }
 
+// Fetch all Chocolatey packages from cache
+async function loadChocolateyPackages() {
+  if (CHOCO_LOADED) return;
+  
+  try {
+    console.log('Loading Chocolatey packages...');
+    const response = await fetch(`${API_BASE}/api/chocolatey/all`);
+    const data = await response.json();
+    
+    if (Array.isArray(data) && data.length > 0) {
+      CHOCOLATEY_PACKAGES = data;
+      CHOCO_LOADED = true;
+      console.log(`Loaded ${data.length} Chocolatey packages`);
+      return true;
+    } else {
+      console.log('No cached Chocolatey packages. Attempting to refresh...');
+      // Try to trigger refresh
+      await fetch(`${API_BASE}/api/chocolatey/refresh`);
+      return false;
+    }
+  } catch (e) {
+    console.error('Failed to load Chocolatey packages:', e);
+    return false;
+  }
+}
+
 async function searchChocolateyAPI(query) {
   if (query === undefined || query === null) query = '';
   CHOCO_IS_SEARCHING = true;
   document.getElementById('grid').innerHTML = '<div class="empty"><div class="empty-icon" style="animation:spin 1s linear infinite">⚙️</div><p>Searching Chocolatey API...</p></div>';
   try {
-    const url = `https://community.chocolatey.org/api/v2/Search()?$skip=0&$top=50&searchTerm='${encodeURIComponent(query)}'&targetFramework=''&includePrerelease=false`;
-    const r = await fetch('/proxy?url=' + encodeURIComponent(url));
+    const path = `Search()?$skip=0&$top=50&searchTerm='${encodeURIComponent(query)}'&targetFramework=''&includePrerelease=false`;
+    const r = await fetch(`${API_BASE}/choco-api/${path}`);
     const text = await r.text();
     const parser = new DOMParser();
     const xmlDoc = parser.parseFromString(text, "text/xml");
@@ -43,7 +72,7 @@ async function searchChocolateyAPI(query) {
       const iconUrl = mProps.getElementsByTagName("d:IconUrl")[0]?.textContent || '🍫';
       
       CHOCO_SEARCH_RESULTS.push({
-        id: id.toLowerCase().replace(/\./g, '-'),
+        id: id.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
         name: id,
         publisher: author,
         description: desc,
@@ -64,18 +93,18 @@ async function searchChocolateyAPI(query) {
 
 async function init(){
   const grid = document.getElementById('grid');
-  grid.innerHTML = '<div class="empty"><div class="empty-icon" style="animation:spin 1s linear infinite">⚙️</div><p>Loading 12,000+ packages...</p></div>';
+  grid.innerHTML = '<div class="empty"><div class="empty-icon" style="animation:spin 1s linear infinite">⚙️</div><p>Loading 25,000+ packages...</p></div>';
   
   try {
     // 1. Load the 12,750+ Winstall DB
     const r = await fetch('data/winstall.json');
     const rawData = await r.json();
     
-    // 2. Load our Chocolatey fallbacks
-    let chocoData = [];
+    // 2. Load our custom Winget+Chocolatey mappings
+    let customData = [];
     try {
       const r2 = await fetch('data/packages.json');
-      chocoData = await r2.json();
+      customData = await r2.json();
     } catch(e){}
 
     let mergedMap = new Map();
@@ -97,30 +126,45 @@ async function init(){
       });
     });
 
-    // Merge Choco fallbacks & custom icons
-    chocoData.forEach(p => {
-      let key = (p.sources.winget?.id || p.id).toLowerCase();
-      if (mergedMap.has(key)) {
-        let existing = mergedMap.get(key);
-        existing.icon = p.icon;
-        if(p.sources.chocolatey) existing.sources.chocolatey = p.sources.chocolatey;
-      } else {
-        mergedMap.set(key, p);
-      }
-    });
+    // Merge custom mappings & custom icons
+    if (Array.isArray(customData)) {
+      customData.forEach(p => {
+        let key = (p.sources?.winget?.id || p.id || '').toLowerCase();
+        if (key && mergedMap.has(key)) {
+          let existing = mergedMap.get(key);
+          if (p.icon) existing.icon = p.icon;
+          if (p.sources?.chocolatey) existing.sources.chocolatey = p.sources.chocolatey;
+        } else if (key) {
+          mergedMap.set(key, p);
+        }
+      });
+    }
     
     ALL_PACKAGES = Array.from(mergedMap.values());
     
     // Sort by popularity then alphabetically
     ALL_PACKAGES.sort((a,b) => {
-      let rA = getRank(a.sources.winget?.id);
-      let rB = getRank(b.sources.winget?.id);
+      let rA = getRank(a.sources.winget?.id || a.id);
+      let rB = getRank(b.sources.winget?.id || b.id);
       if (rA !== rB) return rA - rB;
       return a.name.localeCompare(b.name);
     });
     
-    document.getElementById('statTotal').textContent = ALL_PACKAGES.length.toLocaleString();
+    // Load all Chocolatey packages asynchronously
+    const chocoSuccess = await loadChocolateyPackages();
+    
+    // Update total count
+    const totalCount = ALL_PACKAGES.length + (CHOCOLATEY_PACKAGES ? CHOCOLATEY_PACKAGES.length : 0);
+    document.getElementById('statTotal').textContent = totalCount.toLocaleString() + '+';
+    
     applyFilters();
+    
+    // If cache was empty, maybe refresh was triggered, check again in 5s
+    if (!chocoSuccess) {
+       setTimeout(() => {
+          loadChocolateyPackages().then(() => applyFilters());
+       }, 5000);
+    }
     
   } catch(e) {
     console.error('Failed to load packages:', e);
@@ -129,19 +173,48 @@ async function init(){
 }
 
 function applyFilters() {
-  let p = ALL_PACKAGES;
+  let p = ALL_PACKAGES.slice(); // Copy of Winget packages
   
-  if(STATE.source === 'winget')     p = p.filter(x => x.sources.winget && x.sources.winget.id);
-  if(STATE.source === 'chocolatey') p = p.filter(x => x.sources.chocolatey && x.sources.chocolatey.id);
+  if(STATE.source === 'chocolatey') {
+    // Show only Chocolatey packages
+    p = CHOCOLATEY_PACKAGES.filter(x => x.sources.chocolatey && x.sources.chocolatey.id);
+  } else if(STATE.source === 'winget') {
+    // Show only Winget packages
+    p = p.filter(x => x.sources.winget && x.sources.winget.id);
+  } else {
+    // Show all - merge Winget and Chocolatey, preferring Winget if both available
+    let merged = new Map();
+    
+    p.forEach(pkg => {
+      merged.set(pkg.id, pkg);
+    });
+    
+    // Add Chocolatey packages that aren't already in Winget
+    CHOCOLATEY_PACKAGES.forEach(pkg => {
+      if (!merged.has(pkg.id)) {
+        merged.set(pkg.id, pkg);
+      }
+    });
+    
+    p = Array.from(merged.values());
+  }
+  
+  // Apply category filter
   if(STATE.category !== 'all') {
-    // Basic fuzzy category match (since Winstall uses random tags)
     let cLower = STATE.category.toLowerCase();
     p = p.filter(x => x.category.toLowerCase().includes(cLower) || (x.tags && x.tags.some(t => t.toLowerCase().includes(cLower))));
   }
   
+  // Apply search filter
   if(STATE.query){
     const q = STATE.query.toLowerCase();
-    p = p.filter(x => (x.name+x.publisher+x.description+(x.sources.winget?.id||'')).toLowerCase().includes(q));
+    p = p.filter(x => 
+      (x.name || '').toLowerCase().includes(q) || 
+      (x.publisher || '').toLowerCase().includes(q) || 
+      (x.description || '').toLowerCase().includes(q) || 
+      (x.sources.winget?.id || '').toLowerCase().includes(q) ||
+      (x.sources.chocolatey?.id || '').toLowerCase().includes(q)
+    );
     
     // Merge dynamically fetched choco packages if they aren't already there
     if (STATE.source === 'all' || STATE.source === 'chocolatey') {
@@ -157,17 +230,6 @@ function applyFilters() {
          }
       });
     }
-  } else if (STATE.source === 'chocolatey') {
-    // If exploring chocolatey without query, append dynamic results as well
-    if (CHOCO_SEARCH_RESULTS.length === 0 && !CHOCO_IS_SEARCHING) {
-       searchChocolateyAPI('');
-       return; // searchChocolateyAPI will call applyFilters again
-    }
-    CHOCO_SEARCH_RESULTS.forEach(cp => {
-       if (!p.find(existing => existing.id === cp.id)) {
-          p.push(cp);
-       }
-    });
   }
   
   DISPLAY_PACKAGES = p;
@@ -175,7 +237,7 @@ function applyFilters() {
   
   let countText = DISPLAY_PACKAGES.length.toLocaleString() + ' packages';
   if (STATE.source === 'chocolatey' && !STATE.query) {
-    countText = '11,000+ packages (Showing top ' + DISPLAY_PACKAGES.length + ')';
+    countText = CHOCOLATEY_PACKAGES.length.toLocaleString() + ' packages';
   }
   document.getElementById('resultsCount').textContent = countText;
   

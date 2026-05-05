@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>PackageHub — Universal Windows Package Manager</title>
-<meta name="description" content="Search, discover and batch-install Windows software from Winget in one unified interface.">
+<meta name="description" content="Search, discover and batch-install 25,000+ Windows software packages from Winget and Chocolatey in one unified interface.">
 <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -22,6 +22,7 @@
       <span class="pm-label">Default:</span>
       <select id="defaultPM">
         <option value="winget">Winget</option>
+        <option value="chocolatey">Chocolatey</option>
       </select>
     </div>
   </div>
@@ -29,16 +30,17 @@
 
 <section class="hero">
   <h1>Every package. <span>One command.</span></h1>
-  <p>Search Winget packages. Add apps to your queue and generate a single batch install script.</p>
+  <p>Search over 25,000 Windows packages from <b>Winget</b> and <b>Chocolatey</b>. Build your custom installer script in seconds.</p>
   <div class="hero-meta">
-    <div class="hero-stat"><b id="statTotal">0</b> packages</div>
-    <div class="hero-stat"><b>1</b> source</div>
+    <div class="hero-stat"><b id="statTotal">25,000+</b> packages</div>
+    <div class="hero-stat"><b>2</b> official sources</div>
   </div>
 </section>
 
 <div class="toolbar">
   <button class="chip active" data-source="all">All</button>
   <button class="chip" data-source="winget">Winget</button>
+  <button class="chip" data-source="chocolatey">Chocolatey</button>
   <div class="toolbar-sep"></div>
   <button class="chip active" data-cat="all">All</button>
   <button class="chip" data-cat="Development">Dev</button>

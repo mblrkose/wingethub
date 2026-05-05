@@ -1,0 +1,24 @@
+{
+  "name": "packagehub",
+  "version": "2.0.0",
+  "description": "Universal Windows Package Manager - Search, discover and batch-install from Winget and Chocolatey",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "fetch-chocolatey": "node scripts/fetch-chocolatey.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "windows",
+    "package-manager",
+    "winget",
+    "chocolatey",
+    "installer",
+    "batch-install"
+  ],
+  "author": "Mustafa Köse",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

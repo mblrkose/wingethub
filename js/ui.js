@@ -1,4 +1,4 @@
-﻿function renderGridPage(clearFirst = true){
+function renderGridPage(clearFirst = true){
   const grid = document.getElementById('grid');
   if (clearFirst) grid.innerHTML = '';
   
@@ -13,7 +13,7 @@
   
   const html = pageItems.map(p => {
     const w = hasSrc(p,'winget'), c = hasSrc(p,'chocolatey'), q = isQueued(p.id);
-    const pStr = encodeURIComponent(JSON.stringify(p));
+    const pStr = encodeURIComponent(JSON.stringify(p)).replace(/'/g, "%27");
     // Provide a default icon if missing
     let icon = p.icon || '📦';
     if(p.category === 'Other') icon = '🖥️'; // generic app icon
@@ -75,7 +75,7 @@ function renderSingleModal(p){
   const m = document.getElementById('modal');
   const w = hasSrc(p,'winget'), c = hasSrc(p,'chocolatey');
   const q = isQueued(p.id);
-  const pStr = encodeURIComponent(JSON.stringify(p));
+  const pStr = encodeURIComponent(JSON.stringify(p)).replace(/'/g, "%27");
   let icon = p.icon || '📦';
   if(p.category === 'Other') icon = '🖥️';
   
@@ -165,9 +165,20 @@ function renderBatchModal(){
       }).join('')}</div>
     </div>
     
+    ${scripts.combinedScript ? `
+    <div class="sect">
+      <div class="sect-title">Unified Script (All Apps)</div>
+      <p class="sect-info" style="font-size:0.75rem; color:var(--dim); margin-bottom:8px;">Run this single command to install everything in your queue.</p>
+      <div class="script-box" style="border-color:var(--accent);">
+        <div class="script-bar" style="background:rgba(99,102,241,0.2);"><span class="script-lang" style="color:var(--accent);">Combined Command</span><button class="copy-btn" id="copyBtnCombined" onclick="copyText('batchCodeCombined','copyBtnCombined')">Copy</button></div>
+        <pre class="script-pre" id="batchCodeCombined" style="color:var(--text); font-weight:600;">${scripts.combinedScript}</pre>
+      </div>
+    </div>` : ''}
+
     ${scripts.winget ? `
     <div class="sect">
       <div class="sect-title">Winget Command (${scripts.wingetCount} apps)</div>
+      <p class="sect-info" style="font-size:0.75rem; color:var(--dim); margin-bottom:8px;">${pm==='winget'?'Primary installer command.':'Secondary installer (fallback) command.'}</p>
       <div class="script-box">
         <div class="script-bar"><span class="script-lang">Terminal</span><button class="copy-btn" id="copyBtnW" onclick="copyText('batchCodeW','copyBtnW')">Copy</button></div>
         <pre class="script-pre" id="batchCodeW">${scripts.winget}</pre>
@@ -177,6 +188,7 @@ function renderBatchModal(){
     ${scripts.choco ? `
     <div class="sect">
       <div class="sect-title">Chocolatey Command (${scripts.chocoCount} apps)</div>
+      <p class="sect-info" style="font-size:0.75rem; color:var(--dim); margin-bottom:8px;">${pm==='chocolatey'?'Primary installer command.':'Secondary installer (fallback) command.'}</p>
       <div class="script-box">
         <div class="script-bar"><span class="script-lang">Terminal (Admin)</span><button class="copy-btn" id="copyBtnC" onclick="copyText('batchCodeC','copyBtnC')">Copy</button></div>
         <pre class="script-pre" id="batchCodeC">${scripts.choco}</pre>
